@@ -1,5 +1,9 @@
 # SessionBridge
 
+[![CI](https://github.com/damiaofranca/SessionBridge/actions/workflows/ci.yml/badge.svg)](https://github.com/damiaofranca/SessionBridge/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/damiaofranca/SessionBridge)](https://github.com/damiaofranca/SessionBridge/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 **Move your Claude Desktop conversations from one account to another.**
 
 Signed in to Claude Desktop with a personal account and a work account? SessionBridge
@@ -188,6 +192,12 @@ Code layout: `cli` (commands and output) → `app` (orchestration) → `discover
 `migration`, `backup`, `bundle`, `security` → `platforms` (Windows, macOS and Linux paths).
 A graphical interface can reuse `sessionbridge.app.SessionBridge`.
 
+## Contributing
+
+Bug reports from real installs help the most. See [CONTRIBUTING.md](CONTRIBUTING.md), and
+report security problems privately as described in [SECURITY.md](SECURITY.md). Changes are
+listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
-MIT
+[MIT](LICENSE)

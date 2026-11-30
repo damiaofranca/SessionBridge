@@ -1,0 +1,41 @@
+name: Bug report
+description: Something went wrong while using SessionBridge
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste conversation content, account e-mails or full account IDs. The first 8 characters of an ID are enough.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you ran, what you expected and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Command and output
+      description: Paste the command and its output (remove private details).
+      render: shell
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `sessionbridge --version` and your Claude Desktop version.
+      placeholder: sessionbridge 0.1.0, Claude Desktop 1.x
+    validations:
+      required: true
+  - type: dropdown
+    id: transfer
+    attributes:
+      label: Kind of transfer
+      options: [Same computer, Between computers (export/import), Not a transfer]
