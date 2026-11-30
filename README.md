@@ -1,123 +1,192 @@
 # SessionBridge
 
-Move Claude Desktop / Claude Code conversations between accounts and organizations,
-in any direction (personal → work, work → personal, org → org), on Linux, Windows and macOS.
+**Move your Claude Desktop conversations from one account to another.**
 
-> **Unofficial tool.** It works on Claude's local, undocumented file layout, which can
-> change with any Claude release. Conversations can contain data that belongs to an
-> organization: moving them may be governed by your organization's policies. Only move
-> data you are allowed to move.
+Signed in to Claude Desktop with a personal account and a work account? SessionBridge
+copies Claude Code conversations between them, in either direction, so they show up in the
+other account's sidebar. Your original conversations are never changed or deleted.
 
-## How it works
+- Personal → work, work → personal, or between any two organizations
+- One conversation, several, or all of them
+- Same computer, or to another computer
+- Windows, macOS and Linux, single executable, nothing to install
 
-Claude Desktop keeps a small index file per conversation, per account and organization:
+> [!IMPORTANT]
+> SessionBridge is an unofficial tool. It works with files Claude Desktop keeps on your
+> computer, and a Claude update can change them. Work conversations may belong to your
+> employer: only move them if your organization allows it.
 
-```
-<desktop data>/claude-code-sessions/<accountUuid>/<orgUuid>/local_<id>.json
-```
+## Download
 
-The transcript itself lives in Claude Code's folder, shared by all accounts on a computer:
+| System | File |
+|---|---|
+| Windows (x64) | [sessionbridge-windows-x64.exe](https://github.com/damiaofranca/SessionBridge/releases/latest/download/sessionbridge-windows-x64.exe) |
+| macOS (Apple Silicon) | [sessionbridge-macos-arm64](https://github.com/damiaofranca/SessionBridge/releases/latest/download/sessionbridge-macos-arm64) |
+| Linux (x64) | [sessionbridge-linux-x64](https://github.com/damiaofranca/SessionBridge/releases/latest/download/sessionbridge-linux-x64) |
 
-```
-~/.claude/projects/<encoded working dir>/<cliSessionId>.jsonl   (+ <cliSessionId>/ artifacts)
-```
+All files and their SHA-256 checksums are on the [releases page](https://github.com/damiaofranca/SessionBridge/releases).
 
-On the **same computer**, copying the `local_<id>.json` file unchanged into the destination
-account's folder is enough for the conversation to show up there (validated manually on Ubuntu).
-Both accounts then read the same transcript: nothing is duplicated, the original stays where it
-is, and new messages sent from either account go to that shared file.
+<details>
+<summary>First run: security prompts</summary>
 
-Between **computers**, `export` packs the index file, the transcript and its artifacts into a
-bundle and `import` puts them in place on the other machine.
+The executables are not code-signed yet, so your system may ask before running them.
 
-### Where the Desktop data is found
+- **Windows:** if SmartScreen appears, click *More info* → *Run anyway*.
+- **macOS:** in Terminal run `chmod +x sessionbridge-macos-arm64 && xattr -d com.apple.quarantine sessionbridge-macos-arm64`.
+- **Linux:** run `chmod +x sessionbridge-linux-x64`.
 
-| OS | Candidates (only folders that contain `claude-code-sessions` are used) |
-|----|----|
-| Linux | `$XDG_CONFIG_HOME/Claude` (`~/.config/Claude`), `Claude-3p`, `claude-desktop`, Flatpak `~/.var/app/*/config/Claude` |
-| macOS | `~/Library/Application Support/Claude`, `Claude-3p` |
-| Windows | `%LOCALAPPDATA%\Claude-Data\claude_<package>` (Store/MSIX build), `%LOCALAPPDATA%\Claude-3p`, `%APPDATA%\Claude`, packaged `LocalCache` folders |
+</details>
 
-Override with `--desktop-root PATH` (repeatable) or `SESSIONBRIDGE_DESKTOP_ROOTS`.
-Claude Code's folder is `$CLAUDE_CONFIG_DIR` or `~/.claude`; override with `--claude-home`.
+The examples below call the program `sessionbridge`. Use the name of the file you downloaded,
+for example `.\sessionbridge-windows-x64.exe` on Windows or `./sessionbridge-macos-arm64` on macOS.
+SessionBridge runs in a terminal (PowerShell, Terminal); double-clicking it only shows the help.
 
-## Install
+## Move a conversation in 4 steps
 
-```
-pipx install sessionbridge        # or: pip install sessionbridge
-```
+**1. Quit Claude Desktop completely**, including the icon in the system tray or menu bar.
+SessionBridge refuses to change anything while it is running.
 
-From source: `pip install -e ".[dev]"`.
-
-## Usage
-
-Quit Claude Desktop completely first. SessionBridge refuses to write while it is running.
+**2. Find your accounts.**
 
 ```
-sessionbridge scan                                   # installations, accounts, orgs, counts
-sessionbridge list 1a2b3c4d/5e6f7a8b                 # conversations of one account/org
-sessionbridge plan    --from 1a2b3c4d/5e6f7a8b --to 9c8d7e6f/00000000 0f3a12   # changes nothing
-sessionbridge migrate --from 1a2b3c4d/5e6f7a8b --to 9c8d7e6f/00000000 0f3a12 9b77c0
-sessionbridge migrate --from 1a2b3c4d --to 9c8d7e6f --all --dry-run
-sessionbridge verify  <transfer id>
-sessionbridge confirm <transfer id>                  # after checking it in Claude Desktop
-sessionbridge undo    <transfer id>
-sessionbridge backup  1a2b3c4d/5e6f7a8b --with-history
-sessionbridge restore                                # list backups
-sessionbridge restore <backup id>
-sessionbridge export  --from 1a2b3c4d/5e6f7a8b 0f3a12 --out move.zip
-sessionbridge import  move.zip --to 9c8d7e6f/00000000
-sessionbridge log                                    # past transfers
+sessionbridge scan
 ```
 
-Selectors are `<account>/<organization>` UUID prefixes (shown by `scan`); an account prefix
-alone works when it has one organization. Sessions are picked by id prefix (`local_` optional)
-or Claude Code session id prefix, or `--all`.
+Each account and organization gets a short **selector** such as `1a2b3c4d/5e6f7a8b`.
+To see the conversations of one of them:
 
-## Safety guarantees
+```
+sessionbridge list 1a2b3c4d/5e6f7a8b
+```
 
-- **Originals are never modified or deleted.** Only destination files are written.
-- **No silent overwrite.** A different file already in the destination blocks the plan unless
-  `--on-conflict skip` or `--on-conflict overwrite` (which backs the file up first). Identical
-  files are reported as duplicates and skipped.
-- **Plan, confirm, then write.** `plan` and `--dry-run` change nothing; `migrate` shows the plan,
-  a data-policy notice, and asks for confirmation (`--yes` to skip the prompt).
-- **Backups** of every file that is overwritten (and a snapshot of the source index files) are
-  taken before writing, with SHA-256 per file.
-- **Journal + atomic writes.** Each file is written to a temp file, hash-checked and renamed.
-  The transfer manifest records every step, so a failure rolls back automatically and a killed
-  process can be cleaned up with `undo`.
-- **Integrity.** SHA-256 of every file is recorded in the manifest and re-checked by `verify`.
-- **No credentials.** Metadata that looks like it contains tokens or keys blocks the transfer.
-  Only conversation files are ever read; auth files are never touched.
-- **Honest status.** A transfer is `files-verified` when the files are in place and verified,
-  `metadata-only` when the history is missing (never reported as migrated), and `completed`
-  only after you `confirm` that the conversation appears and opens in Claude Desktop.
+**3. Move the conversation.** Pass the source (`--from`), the destination (`--to`) and the
+first characters of the conversation id shown by `list`:
 
-State (manifests, backups) lives in `%LOCALAPPDATA%\SessionBridge`,
-`~/Library/Application Support/SessionBridge` or `~/.local/share/sessionbridge`
-(override: `--state-dir` / `SESSIONBRIDGE_HOME`).
+```
+sessionbridge migrate --from 1a2b3c4d/5e6f7a8b --to 9c8d7e6f/00000000 0f3a12
+```
 
-## Status of validation
+SessionBridge shows what it will do and asks before writing anything. Use `--all` instead of
+an id to move every conversation, or `--dry-run` to only preview.
 
-| Scenario | Status |
-|----|----|
-| Same computer, metadata copied unchanged (Ubuntu) | validated manually by the author of the spec |
-| Same computer on Windows / macOS | covered by automated tests on synthetic data; needs the manual reference test |
-| Between computers (`export`/`import`) | covered by automated tests; **not yet validated with a real Claude Desktop** |
+**4. Check it in Claude Desktop.** Open Claude Desktop with the destination account. Once the
+conversation appears and opens, mark the transfer as done with the id SessionBridge printed:
 
-The manual reference test is in [docs/REFERENCE_TEST.md](docs/REFERENCE_TEST.md).
+```
+sessionbridge confirm 20261130-153012-ab12cd
+```
+
+## Move to another computer
+
+On the first computer, pack the conversations into one file:
+
+```
+sessionbridge export --from 1a2b3c4d/5e6f7a8b 0f3a12 --out conversations.zip
+```
+
+Copy `conversations.zip` to the other computer, quit Claude Desktop there, then:
+
+```
+sessionbridge import conversations.zip --to 9c8d7e6f/00000000
+```
+
+The file contains full transcripts. Keep it somewhere safe and delete it when you are done.
+
+## Undo and backups
+
+| To... | Run |
+|---|---|
+| Undo a transfer (removes the copy, never the original) | `sessionbridge undo <transfer id>` |
+| See past transfers | `sessionbridge log` |
+| Check a transfer again | `sessionbridge verify <transfer id>` |
+| Back up an account's conversations | `sessionbridge backup <selector> --with-history` |
+| List or restore backups | `sessionbridge restore` / `sessionbridge restore <backup id>` |
+
+## Good to know
+
+- **On the same computer, both accounts share one transcript.** The conversation is not
+  duplicated: the destination account points at the same history file. New messages sent
+  from either account are added to it.
+- **Some conversations can't be moved.** If a conversation's history file no longer exists on
+  the computer, SessionBridge stops and says so instead of copying an empty shell.
+- **Nothing is overwritten silently.** If the destination already has a different version of
+  a conversation, the transfer stops. Add `--on-conflict skip` to leave it, or
+  `--on-conflict overwrite` to replace it (a backup is taken first).
+- **Every change is backed up and checked.** Files are copied with a SHA-256 check, a failed
+  transfer is rolled back automatically, and every transfer can be undone.
+- **Credentials are never copied.** A conversation whose settings look like they contain a
+  token or key is refused.
+
+## All commands
+
+| Command | What it does |
+|---|---|
+| `scan` | Lists accounts, organizations and how many conversations each has |
+| `list <selector>` | Lists the conversations of one account/organization |
+| `plan --from … --to … <ids>` | Previews a transfer without changing anything |
+| `migrate --from … --to … <ids>` | Moves conversations on this computer |
+| `confirm <transfer>` | Marks a transfer as done after checking it in Claude Desktop |
+| `verify <transfer>` | Checks the copies and the originals again |
+| `undo <transfer>` | Reverts a transfer |
+| `export` / `import` | Moves conversations to another computer |
+| `backup` / `restore` | Backs up and restores an account's conversations |
+| `log` | Lists past transfers |
+
+Run `sessionbridge <command> --help` for every option.
+
+<details>
+<summary>Where SessionBridge looks for Claude's files</summary>
+
+Claude Desktop keeps one small file per conversation for each account and organization:
+
+```
+<Claude Desktop folder>/claude-code-sessions/<account>/<organization>/local_<id>.json
+```
+
+The conversation itself is in Claude Code's folder, shared by all accounts on the computer:
+
+```
+~/.claude/projects/<project folder>/<session id>.jsonl
+```
+
+| System | Claude Desktop folders searched |
+|---|---|
+| Windows | `%LOCALAPPDATA%\Claude-Data\claude_*`, `%LOCALAPPDATA%\Claude-3p`, `%APPDATA%\Claude` |
+| macOS | `~/Library/Application Support/Claude`, `~/Library/Application Support/Claude-3p` |
+| Linux | `~/.config/Claude`, `~/.config/Claude-3p`, Flatpak `~/.var/app/*/config/Claude` |
+
+If yours is elsewhere, use `--desktop-root <folder>`. For Claude Code's folder, use
+`--claude-home <folder>` (default: `$CLAUDE_CONFIG_DIR` or `~/.claude`).
+
+SessionBridge keeps its own transfer records and backups in `%LOCALAPPDATA%\SessionBridge`,
+`~/Library/Application Support/SessionBridge` or `~/.local/share/sessionbridge`.
+
+</details>
+
+## Testing status
+
+Automated tests run on Windows, macOS and Linux on every change. Copying a conversation
+between two accounts on the same computer was confirmed by hand on Ubuntu. Moving
+conversations between computers is covered by the automated tests but has not yet been
+confirmed with a real Claude Desktop. The manual check is described in
+[docs/REFERENCE_TEST.md](docs/REFERENCE_TEST.md).
 
 ## Development
+
+Requires Python 3.10+.
 
 ```
 pip install -e ".[dev]"
 pytest
 ```
 
-Layers: `cli` (Typer/Rich) → `app` (orchestration) → `discovery`, `parser`, `migration`,
-`backup`, `bundle`, `security`, `fsutil` (long-path safe IO + hashing) → `platforms`
-(Linux / Windows / macOS adapters). A GUI can use `sessionbridge.app.SessionBridge` directly.
+Build the executable for your system with `pip install -e ".[build]"` and
+`python packaging/build.py`. Pushing a `v*` tag builds the executables for all three systems
+and publishes them as a GitHub release.
+
+Code layout: `cli` (commands and output) → `app` (orchestration) → `discovery`, `parser`,
+`migration`, `backup`, `bundle`, `security` → `platforms` (Windows, macOS and Linux paths).
+A graphical interface can reuse `sessionbridge.app.SessionBridge`.
 
 ## License
 

@@ -1,15 +1,39 @@
-name: Release to PyPI
+name: Release
 
 on:
   push:
     tags: ["v*"]
 
 jobs:
-  publish:
+  executables:
+    uses: ./.github/workflows/executables.yml
+
+  github-release:
+    needs: executables
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: executable-*
+          merge-multiple: true
+          path: dist
+      - name: Checksums
+        run: cd dist && sha256sum sessionbridge-* > SHA256SUMS.txt
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+
+  # Optional: set the repository variable PUBLISH_PYPI=true after configuring
+  # PyPI trusted publishing for this repository.
+  pypi:
+    if: vars.PUBLISH_PYPI == 'true'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
-      id-token: write  # PyPI trusted publishing; no token stored in the repo
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

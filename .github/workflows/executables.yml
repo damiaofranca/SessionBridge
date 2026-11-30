@@ -1,0 +1,31 @@
+name: Executables
+
+# Reusable: builds the standalone executables (no Python needed to run them).
+on:
+  workflow_call:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ".[build]"
+      - run: python packaging/build.py
+      - name: Smoke test
+        shell: bash
+        run: |
+          exe=$(ls dist/sessionbridge-*)
+          "$exe" --version
+          "$exe" --help > /dev/null
+          mkdir -p empty && "$exe" --desktop-root empty --state-dir empty/state scan || test $? -eq 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: executable-${{ matrix.os }}
+          path: dist/sessionbridge-*
