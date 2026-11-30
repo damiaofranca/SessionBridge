@@ -27,7 +27,7 @@ jobs:
           mkdir -p empty && "$exe" --desktop-root empty --state-dir empty/state scan || test $? -eq 1
           "$exe" install --dir installed --no-path
           ls installed/sessionbridge* && installed/sessionbridge* --version
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: executable-${{ matrix.os }}
           path: dist/sessionbridge-*
