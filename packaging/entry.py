@@ -1,6 +1,7 @@
 """Entry point for the standalone executables built with PyInstaller."""
 
 import sys
+from pathlib import Path
 
 from sessionbridge.cli import app
 
@@ -17,12 +18,24 @@ def _opened_by_double_click() -> bool:
         return False
 
 
+def _double_click_flow() -> None:
+    print("SessionBridge moves Claude Desktop conversations between accounts.")
+    print("It is used from a terminal (PowerShell).\n")
+    answer = input("Install it so you can type `sessionbridge` in any terminal? [Y/n] ").strip().lower()
+    if answer in ("", "y", "yes", "s", "sim"):
+        app(["install"], prog_name="sessionbridge", standalone_mode=False)
+    else:
+        here = Path(sys.executable)
+        print("\nTo use it without installing, open PowerShell and run:\n")
+        print(f'    & "{here}" scan\n')
+
+
 if __name__ == "__main__":
     if _opened_by_double_click():
-        print("SessionBridge is a command-line tool. Open a terminal (PowerShell) in this folder and run:\n")
-        print("    .\\sessionbridge-windows-x64.exe scan\n")
         try:
-            app(["--help"], prog_name="sessionbridge", standalone_mode=False)
+            _double_click_flow()
+        except Exception as e:  # noqa: BLE001
+            print(f"\nError: {e}")
         finally:
             input("\nPress Enter to close...")
     else:

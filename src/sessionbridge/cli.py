@@ -1,6 +1,7 @@
 """Command-line interface (Typer + Rich). Presentation only; logic lives in ``app``."""
 
 import functools
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Callable, List, Optional
@@ -333,6 +334,40 @@ def import_cmd(ctx: typer.Context, bundle: Annotated[Path, typer.Argument(help="
     b = _bridge(ctx)
     p = b.plan_import(bundle, dest, on_conflict=on_conflict, allow_missing_history=allow_missing_history)
     _run_plan(b, p, dry_run=dry_run, yes=yes)
+
+
+@app.command()
+@handled
+def install(
+    directory: Annotated[Optional[Path], typer.Option("--dir", help="Install folder (default: a per-user folder).")] = None,
+    no_path: Annotated[bool, typer.Option("--no-path", help="Do not change PATH.")] = False,
+) -> None:
+    """Install this executable as `sessionbridge`, so it runs from any terminal. No admin rights needed."""
+    from . import selfinstall
+
+    r = selfinstall.install(directory, update_path=not no_path)
+    console.print(f"[green]Installed:[/] {r.target}")
+    if r.on_path:
+        console.print("Open a NEW terminal window and run:\n\n    sessionbridge scan\n")
+    elif os.name == "nt":
+        console.print(f'PATH was not changed. Run it as:\n\n    & "{r.target}" scan\n')
+    else:
+        console.print(
+            f"{r.target.parent} is not on your PATH. Add this line to your shell profile (~/.zshrc or ~/.bashrc),\n"
+            f'then open a new terminal:\n\n    export PATH="{r.target.parent}:$PATH"\n'
+        )
+
+
+@app.command()
+@handled
+def uninstall(
+    directory: Annotated[Optional[Path], typer.Option("--dir", help="Folder used with install --dir.")] = None,
+) -> None:
+    """Remove the installed `sessionbridge` (your transfers and backups are kept)."""
+    from . import selfinstall
+
+    target = selfinstall.uninstall(directory)
+    console.print(f"Removed {target}. Transfer records and backups are kept in your SessionBridge data folder.")
 
 
 @app.command()

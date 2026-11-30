@@ -20,7 +20,11 @@ other account's sidebar. Your original conversations are never changed or delete
 > computer, and a Claude update can change them. Work conversations may belong to your
 > employer: only move them if your organization allows it.
 
-## Download
+## Download and install
+
+Download the file for your system, then run its `install` command once. It copies itself to
+a folder in your user profile and adds that folder to your PATH, so `sessionbridge` works in
+any terminal. No administrator rights, no Python, nothing else to install.
 
 | System | File |
 |---|---|
@@ -28,22 +32,40 @@ other account's sidebar. Your original conversations are never changed or delete
 | macOS (Apple Silicon) | [sessionbridge-macos-arm64](https://github.com/damiaofranca/SessionBridge/releases/latest/download/sessionbridge-macos-arm64) |
 | Linux (x64) | [sessionbridge-linux-x64](https://github.com/damiaofranca/SessionBridge/releases/latest/download/sessionbridge-linux-x64) |
 
-All files and their SHA-256 checksums are on the [releases page](https://github.com/damiaofranca/SessionBridge/releases).
+**Windows.** Double-click the downloaded file and answer `Y`. Or, in PowerShell:
 
-<details>
-<summary>First run: security prompts</summary>
+```powershell
+& "$HOME\Downloads\sessionbridge-windows-x64.exe" install
+```
 
-The executables are not code-signed yet, so your system may ask before running them.
+If SmartScreen warns about the file, click *More info* → *Run anyway* (the executable is not
+code-signed yet).
 
-- **Windows:** if SmartScreen appears, click *More info* → *Run anyway*.
-- **macOS:** in Terminal run `chmod +x sessionbridge-macos-arm64 && xattr -d com.apple.quarantine sessionbridge-macos-arm64`.
-- **Linux:** run `chmod +x sessionbridge-linux-x64`.
+**macOS**, in Terminal:
 
-</details>
+```sh
+cd ~/Downloads
+chmod +x sessionbridge-macos-arm64
+xattr -d com.apple.quarantine sessionbridge-macos-arm64
+./sessionbridge-macos-arm64 install
+```
 
-The examples below call the program `sessionbridge`. Use the name of the file you downloaded,
-for example `.\sessionbridge-windows-x64.exe` on Windows or `./sessionbridge-macos-arm64` on macOS.
-SessionBridge runs in a terminal (PowerShell, Terminal); double-clicking it only shows the help.
+**Linux:**
+
+```sh
+cd ~/Downloads
+chmod +x sessionbridge-linux-x64
+./sessionbridge-linux-x64 install
+```
+
+Then **open a new terminal window** (the old one does not see the new PATH) and check:
+
+```
+sessionbridge --version
+```
+
+To remove it later: `sessionbridge uninstall`. Checksums for every file are in `SHA256SUMS.txt`
+on the [releases page](https://github.com/damiaofranca/SessionBridge/releases).
 
 ## Move a conversation in 4 steps
 
@@ -135,6 +157,7 @@ The file contains full transcripts. Keep it somewhere safe and delete it when yo
 | `export` / `import` | Moves conversations to another computer |
 | `backup` / `restore` | Backs up and restores an account's conversations |
 | `log` | Lists past transfers |
+| `install` / `uninstall` | Puts `sessionbridge` on your PATH / removes it |
 
 Run `sessionbridge <command> --help` for every option.
 

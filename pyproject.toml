@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sessionbridge"
-version = "0.1.0"
+version = "0.1.1"
 description = "Transfer Claude Desktop / Claude Code conversations between accounts and organizations, safely."
 readme = "README.md"
 license = "MIT"

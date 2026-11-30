@@ -3,6 +3,18 @@
 All notable changes to SessionBridge are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-11-30
+
+### Added
+
+- `install` and `uninstall` commands: the downloaded executable copies itself to a per-user
+  folder and adds it to PATH, so `sessionbridge` works in any terminal. No admin rights.
+- Double-clicking the Windows executable offers to install it.
+
+### Fixed
+
+- README told users to run `sessionbridge` before anything put it on PATH.
+
 ## [0.1.0] - 2026-11-30
 
 First release.
@@ -26,4 +38,5 @@ First release.
 - No build for Intel Macs yet; use `pip install` from source there.
 - Executables are not code-signed.
 
+[0.1.1]: https://github.com/damiaofranca/SessionBridge/releases/tag/v0.1.1
 [0.1.0]: https://github.com/damiaofranca/SessionBridge/releases/tag/v0.1.0
