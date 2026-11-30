@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sessionbridge"
+version = "0.1.0"
+description = "Transfer Claude Desktop / Claude Code conversations between accounts and organizations, safely."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+keywords = ["claude", "claude-code", "claude-desktop", "migration", "sessions"]
+classifiers = [
+  "Environment :: Console",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+]
+dependencies = [
+  "typer>=0.12",
+  "rich>=13.7",
+  "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+sessionbridge = "sessionbridge.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sessionbridge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
