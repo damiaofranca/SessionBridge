@@ -25,7 +25,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-build = ["pyinstaller>=6.10"]
+build = ["pyinstaller>=6.22.3"]
 
 [project.scripts]
 sessionbridge = "sessionbridge.cli:app"
